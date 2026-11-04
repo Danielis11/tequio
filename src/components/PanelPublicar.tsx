@@ -28,6 +28,9 @@ export function PanelPublicar({ abierto, onCerrar, onPublicar, oficioInicial, te
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState("");
   const [encima, setEncima] = useState(false);
+  // En celular se ofrece la cámara directo; en computadora, arrastrar o elegir archivo.
+  const [tactil, setTactil] = useState(false);
+  useEffect(() => setTactil(matchMedia("(pointer: coarse)").matches), []);
 
   // Libera las vistas previas cuando se cierra el formulario.
   const fotosRef = useRef(fotos);
@@ -41,6 +44,10 @@ export function PanelPublicar({ abierto, onCerrar, onPublicar, oficioInicial, te
       .slice(0, MAX_FOTOS - fotos.length)
       .map((archivo) => ({ archivo, url: URL.createObjectURL(archivo) }));
     setFotos((f) => [...f, ...nuevas]);
+  };
+  const alElegir = (e: React.ChangeEvent<HTMLInputElement>) => {
+    agregar(e.target.files);
+    e.target.value = "";
   };
   const quitar = (i: number) => {
     URL.revokeObjectURL(fotos[i].url);
@@ -87,7 +94,28 @@ export function PanelPublicar({ abierto, onCerrar, onPublicar, oficioInicial, te
           <span>
             Fotos <small>(hasta {MAX_FOTOS})</small>
           </span>
-          {fotos.length < MAX_FOTOS && (
+          {fotos.length < MAX_FOTOS && tactil && (
+            <div className="fuentes-foto">
+              <label className="fuente-foto">
+                <input type="file" accept="image/*" capture="environment" onChange={alElegir} />
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+                Tomar foto
+              </label>
+              <label className="fuente-foto">
+                <input type="file" accept="image/*" multiple onChange={alElegir} />
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="m3 16 5-5 4 4 3-3 6 6" />
+                  <circle cx="16" cy="9" r="1.5" />
+                </svg>
+                Elegir de la galería
+              </label>
+            </div>
+          )}
+          {fotos.length < MAX_FOTOS && !tactil && (
             <label
               className={`soltar ${encima ? "encima" : ""}`}
               onDragOver={(e) => {
@@ -101,15 +129,7 @@ export function PanelPublicar({ abierto, onCerrar, onPublicar, oficioInicial, te
                 agregar(e.dataTransfer.files);
               }}
             >
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(e) => {
-                  agregar(e.target.files);
-                  e.target.value = "";
-                }}
-              />
+              <input type="file" accept="image/*" multiple onChange={alElegir} />
               <b>Toca para subir fotos</b> o arrástralas aquí.
               <br />
               Que se vea bien el problema.

@@ -134,7 +134,11 @@ const aOferta = (f: FilaOferta): OfertaDetalle => ({
 });
 
 function falla(error: { message: string } | null, que: string): asserts error is null {
-  if (error) throw new Error(`No se pudo ${que}: ${error.message}`);
+  if (!error) return;
+  if (/failed to fetch|networkerror|load failed/i.test(error.message)) {
+    throw new Error(`No se pudo ${que}: no hay conexión a internet. Intenta de nuevo cuando tengas señal.`);
+  }
+  throw new Error(`No se pudo ${que}: ${error.message}`);
 }
 
 function datosSupabase(sb: SupabaseClient): Datos {

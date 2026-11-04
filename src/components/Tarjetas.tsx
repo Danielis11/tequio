@@ -11,7 +11,7 @@ export function TarjetaTrabajo({ t, nueva, onAbrir }: { t: Trabajo; nueva?: bool
     <button className={`card ${nueva ? "nueva" : ""}`} style={color(OFICIOS[t.oficio].color)} onClick={onAbrir}>
       <div className="foto">
         {t.fotos[0] ? (
-          <img src={t.fotos[0]} alt="" loading="lazy" />
+          <img src={t.fotos[0]} alt="" loading="lazy" crossOrigin="anonymous" />
         ) : (
           <div className="ilus">
             <IconoOficio oficio={t.oficio} />

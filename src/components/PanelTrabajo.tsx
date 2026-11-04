@@ -75,7 +75,7 @@ export function PanelTrabajo({ abierto, trabajo: t, usuario, tienePerfil, onCerr
         <div className="detalle" style={{ display: "contents" }}>
           <div className="detalle-foto">
             {t.fotos[foto] ? (
-              <img src={t.fotos[foto]} alt={`Foto ${foto + 1} del trabajo`} />
+              <img src={t.fotos[foto]} alt={`Foto ${foto + 1} del trabajo`} crossOrigin="anonymous" />
             ) : (
               <div className="foto" style={{ height: "100%" }}>
                 <div className="ilus">
@@ -88,7 +88,7 @@ export function PanelTrabajo({ abierto, trabajo: t, usuario, tienePerfil, onCerr
             <div className="galeria">
               {t.fotos.map((f, i) => (
                 <button key={f.slice(-40) + i} aria-pressed={i === foto} aria-label={`Ver foto ${i + 1}`} onClick={() => setFoto(i)}>
-                  <img src={f} alt="" />
+                  <img src={f} alt="" crossOrigin="anonymous" />
                 </button>
               ))}
             </div>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChipsOficio } from "@/components/ChipsOficio";
 import { PanelActividad, type Pestana } from "@/components/PanelActividad";
 import { PanelCrearPerfil, PanelEntrar } from "@/components/PanelCuenta";
 import { PanelPublicar } from "@/components/PanelPublicar";
 import { PanelTrabajador } from "@/components/PanelTrabajador";
 import { PanelTrabajo } from "@/components/PanelTrabajo";
+import { BotonInstalar } from "@/components/Pwa";
 import { TarjetaTrabajador, TarjetaTrabajo } from "@/components/Tarjetas";
 import { datos } from "@/lib/datos";
 import { OFICIOS } from "@/lib/oficios";
@@ -73,9 +74,13 @@ export default function Inicio() {
     }
   }, []);
 
+  const [sesionLista, setSesionLista] = useState(false);
   useEffect(() => {
     cargar();
-    datos.sesion().then(setUsuario);
+    datos.sesion().then((u) => {
+      setUsuario(u);
+      setSesionLista(true);
+    });
     return datos.alCambiarSesion(setUsuario);
   }, [cargar]);
 
@@ -171,6 +176,18 @@ export default function Inicio() {
     cerrar();
     avisar(eraNuevo ? "Perfil creado. Ya puedes mandar ofertas." : "Perfil guardado.");
   };
+
+  // Accesos directos del ícono instalado: /?accion=publicar o /?accion=actividad
+  const accionInicial = useRef(false);
+  useEffect(() => {
+    if (!sesionLista || accionInicial.current) return;
+    accionInicial.current = true;
+    const accion = new URLSearchParams(location.search).get("accion");
+    if (!accion) return;
+    history.replaceState(null, "", location.pathname);
+    if (accion === "publicar") abrirPublicar();
+    if (accion === "actividad") abrirActividad("trabajos");
+  });
 
   const ctaOficio = perfil ? "Ver mis ofertas" : TEXTOS.oficio.cta;
   const accionCta = () => (modo === "ayuda" ? abrirPublicar() : perfil ? abrirActividad("ofertas") : abrirCrearPerfil());
@@ -325,6 +342,10 @@ export default function Inicio() {
             <ChipsOficio valor={filtro} onCambio={setFiltro} conTodos />
           </div>
         </section>
+
+        <div className="wrap">
+          <BotonInstalar />
+        </div>
 
         <section className="wrap" id="muro" aria-live="polite" aria-busy={cargando}>
           <div className="muro-head">

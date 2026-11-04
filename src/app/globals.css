@@ -289,6 +289,37 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .estrellas-texto { margin-left: 10px; color: var(--musgo); font-size: 14px; }
 .pie-correo { margin-right: auto; color: var(--musgo); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
+/* ---------- App instalable ---------- */
+.sin-conexion {
+  position: sticky; top: 0; z-index: 25; background: var(--sierra); color: #fff;
+  font-size: 14px; font-weight: 500; text-align: center; padding: 8px 16px;
+}
+.instalar {
+  display: flex; align-items: center; gap: 14px; margin-top: 8px; margin-bottom: 8px;
+  background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--r-lg); padding: 14px 14px 14px 16px;
+}
+.instalar-icono {
+  flex: none; width: 44px; height: 44px; border-radius: 11px; background: var(--sierra);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 10px;
+}
+.instalar-icono i { background: var(--cal); border-radius: 2px; }
+.instalar-icono i:nth-child(4) { background: var(--ocre); }
+.instalar-texto { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.instalar-texto > span { color: var(--musgo); font-size: 14px; }
+.instalar .cerrar { flex: none; width: 32px; height: 32px; font-size: 13px; }
+.guia-ios { margin: 10px 0 0; padding-left: 20px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+
+.fuentes-foto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fuente-foto {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border: 1.5px dashed #b9c1bb; border-radius: var(--r-md); padding: 18px 10px; cursor: pointer;
+  color: var(--sierra); font-weight: 700; font-size: 15px; text-align: center;
+}
+.fuente-foto:active { background: var(--ocre-suave); border-color: var(--ocre); }
+.fuente-foto:focus-within { outline: 3px solid var(--ocre); outline-offset: 2px; }
+.fuente-foto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.fuente-foto svg { color: var(--musgo); }
+
 /* ---------- Aviso ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, calc(100% + 40px));
@@ -318,6 +349,9 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .portafolio { padding: 10px 12px 0; }
   .perfil-top { padding: 12px 12px 0; flex-direction: column; align-items: flex-start; }
   .pasos ol { grid-template-columns: 1fr; }
+  .instalar { flex-wrap: wrap; position: relative; padding-right: 48px; }
+  .instalar .btn { order: 3; width: 100%; }
+  .instalar .cerrar { position: absolute; top: 10px; right: 10px; }
   .panel { top: auto; height: 92vh; width: 100%; border-radius: var(--r-lg) var(--r-lg) 0 0; transform: translateY(100%); }
   .toast { left: 16px; right: 16px; bottom: 84px; max-width: none; border-radius: var(--r-md); transform: translateY(calc(100% + 110px)); }
   .toast.visible { transform: none; }
