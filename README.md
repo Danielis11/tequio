@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tequio
 
-## Getting Started
+Plataforma para Jalpan de Serra, Qro.: la gente publica fotos de lo que necesita arreglar y los oficios de la zona (plomería, electricidad, mecánica, carpintería, albañilería, herrería) mandan su oferta. También funciona al revés: cada trabajador crea su perfil para que lo encuentren.
 
-First, run the development server:
+Proyecto escolar hecho con **Next.js 15** y **Supabase**.
+
+## Correrlo en tu computadora
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Sin configurar nada, la app corre en **modo demo**: trae datos de ejemplo y lo que publiques se guarda solo en tu navegador. Sirve para presentar el diseño sin internet ni cuenta.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Conectar Supabase (datos reales)
 
-## Learn More
+1. Crea una cuenta gratis en https://supabase.com y un proyecto nuevo (región: la más cercana, por ejemplo *East US*).
+2. En el proyecto ve a **SQL Editor → New query** y corre, en este orden, cada archivo de la carpeta `supabase/` (pega todo el contenido y dale **Run**):
+   1. [`esquema.sql`](supabase/esquema.sql): tablas, permisos y espacio para fotos.
+   2. [`etapa2.sql`](supabase/etapa2.sql): aceptar ofertas, WhatsApp del trabajador y reseñas.
+   3. [`muestra.sql`](supabase/muestra.sql) *(opcional)*: trabajos, trabajadores y reseñas de ejemplo.
+   4. [`ofertas-de-prueba.sql`](supabase/ofertas-de-prueba.sql) *(opcional)*: después de publicar algo con tu cuenta, los trabajadores de ejemplo te mandan ofertas para que pruebes aceptarlas.
+3. Ve a **Authentication → URL Configuration** y en *Site URL* pon `http://localhost:3000`. Cuando lo publiques en internet, agrega también esa dirección en *Redirect URLs*.
+4. Usa el botón **Connect → Framework → Next.js** y copia las dos líneas de la pestaña `.env.local`.
+5. En esta carpeta copia `.env.local.example` como `.env.local` y pega ahí las dos claves.
+6. Reinicia `npm run dev`. Abajo en la página ya no debe aparecer el aviso de "Modo demo".
 
-To learn more about Next.js, take a look at the following resources:
+Para entrar, la app manda un enlace a tu correo (sin contraseña). Ábrelo en el mismo navegador donde lo pediste.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+> La clave *publishable* (o *anon*) es pública a propósito: la seguridad la ponen las reglas (RLS) de los archivos SQL. **Nunca** pongas la clave *secret* o *service_role* en `.env.local`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Cómo funciona un trabajo
 
-## Deploy on Vercel
+1. Un vecino **publica** un trabajo con fotos. Queda *recibiendo ofertas* en el muro.
+2. La gente de oficio (con perfil y WhatsApp) **manda su oferta** con precio y mensaje.
+3. En **Mi actividad → Mis trabajos**, el vecino **acepta** una oferta. Las demás se cierran, el trabajo sale del muro y aparece el botón para escribirle por **WhatsApp**.
+4. Cuando quedó, lo marca como **terminado** y deja una **reseña** de 1 a 5 estrellas.
+5. El trabajador ve en **Mi actividad → Mis ofertas** si lo eligieron.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Cómo está organizado
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Carpeta / archivo | Qué hay |
+|---|---|
+| `src/app/page.tsx` | La página principal: el interruptor de los dos lados, el muro y los paneles |
+| `src/components/` | Tarjetas, paneles (publicar, detalle, perfil, entrar, mi actividad) y chips de oficio |
+| `src/lib/datos.ts` | Toda la comunicación con Supabase, o el modo demo si no hay claves |
+| `src/lib/oficios.ts` | Lista de oficios (nombre, color, ícono) y comunidades |
+| `src/app/globals.css` | Colores, tipografía y estilos |
+| `supabase/esquema.sql` | Tablas: `perfiles`, `trabajos`, `ofertas`, `resenas` y las vistas públicas |
+| `supabase/etapa2.sql` | Estado de las ofertas, tabla `contactos` (WhatsApp), funciones para aceptar y terminar |
+
+## Siguientes etapas
+
+- Portafolio con fotos reales en el perfil del trabajador.
+- Página propia para cada trabajo, para compartir el enlace.
+- Publicarlo en Vercel.
