@@ -8,7 +8,7 @@ import { PanelPublicar } from "@/components/PanelPublicar";
 import { PanelTrabajador } from "@/components/PanelTrabajador";
 import { PanelTrabajo } from "@/components/PanelTrabajo";
 import { BotonInstalar } from "@/components/Pwa";
-import { TarjetaTrabajador, TarjetaTrabajo } from "@/components/Tarjetas";
+import { TarjetaCargando, TarjetaTrabajador, TarjetaTrabajo } from "@/components/Tarjetas";
 import { datos } from "@/lib/datos";
 import { OFICIOS } from "@/lib/oficios";
 import type { MiPerfil, NuevaOferta, NuevoPerfil, NuevoTrabajo, OficioId, Trabajador, Trabajo, Usuario } from "@/lib/tipos";
@@ -211,7 +211,9 @@ export default function Inicio() {
 
   let contenidoMuro: React.ReactNode;
   if (cargando) {
-    contenidoMuro = [0, 1, 2].map((i) => <div key={i} className="esqueleto" aria-hidden="true" />);
+    contenidoMuro = (["plomeria", "electricidad", "carpinteria", "mecanica", "albanileria", "herreria"] as OficioId[]).map(
+      (o, i) => <TarjetaCargando key={o} oficio={o} i={i} />,
+    );
   } else if (errorCarga) {
     contenidoMuro = (
       <div className="vacio">

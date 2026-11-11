@@ -1,10 +1,32 @@
 /* eslint-disable @next/next/no-img-element -- las fotos vienen de Supabase Storage o son data URLs */
 import { OFICIOS } from "@/lib/oficios";
-import type { Trabajador, Trabajo } from "@/lib/tipos";
+import type { OficioId, Trabajador, Trabajo } from "@/lib/tipos";
 import { hace, iniciales, plural } from "@/lib/util";
 import { EtiquetaOficio, IconoOficio } from "./Icono";
 
 const color = (c: string) => ({ "--c": c }) as React.CSSProperties;
+
+/** Tarjeta "fantasma" mientras carga el muro: misma forma que la real, con el ícono de un oficio. */
+export function TarjetaCargando({ oficio, i }: { oficio: OficioId; i: number }) {
+  return (
+    <div className="card cargando" style={{ ...color(OFICIOS[oficio].color), "--i": i } as React.CSSProperties} aria-hidden="true">
+      <div className="foto">
+        <span className="flota">
+          <IconoOficio oficio={oficio} tam={40} />
+        </span>
+      </div>
+      <div className="card-body">
+        <span className="hueso corto" />
+        <span className="hueso" />
+        <span className="hueso medio" />
+        <div className="meta">
+          <span className="hueso chico" />
+          <span className="hueso chico" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function TarjetaTrabajo({ t, nueva, onAbrir }: { t: Trabajo; nueva?: boolean; onAbrir: () => void }) {
   return (
