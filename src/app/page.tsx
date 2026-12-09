@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChipsOficio } from "@/components/ChipsOficio";
 import { PanelActividad, type Pestana } from "@/components/PanelActividad";
+import { PanelAdmin } from "@/components/PanelAdmin";
 import { PanelCrearPerfil, PanelEntrar } from "@/components/PanelCuenta";
 import { PanelPublicar } from "@/components/PanelPublicar";
 import { PanelTrabajador } from "@/components/PanelTrabajador";
@@ -15,7 +16,7 @@ import type { MiPerfil, NuevaOferta, NuevoPerfil, NuevoTrabajo, OficioId, Trabaj
 import { plural } from "@/lib/util";
 
 type Modo = "ayuda" | "oficio";
-type PanelId = "publicar" | "trabajo" | "trabajador" | "entrar" | "perfil" | "actividad";
+type PanelId = "publicar" | "trabajo" | "trabajador" | "entrar" | "perfil" | "actividad" | "admin";
 
 const TEXTOS = {
   ayuda: {
@@ -45,6 +46,7 @@ export default function Inicio() {
   const [errorCarga, setErrorCarga] = useState("");
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [perfil, setPerfil] = useState<MiPerfil | null>(null);
+  const [esAdmin, setEsAdmin] = useState(false);
   const [nuevaId, setNuevaId] = useState<string | null>(null);
   const [pestana, setPestana] = useState<Pestana>("trabajos");
 
@@ -89,7 +91,17 @@ export default function Inicio() {
       .miPerfil()
       .then(setPerfil)
       .catch(() => setPerfil(null));
+    datos.esAdmin().then(setEsAdmin);
   }, [usuario]);
+
+  // Sin botón público: si el correo que entró es de un administrador, la revisión se abre sola
+  // (una vez por visita). Después se vuelve a abrir desde "Mi actividad".
+  const adminAbierto = useRef(false);
+  useEffect(() => {
+    if (!esAdmin || adminAbierto.current) return;
+    adminAbierto.current = true;
+    abrir("admin");
+  }, [esAdmin]);
 
   useEffect(() => {
     const f = () => setConBorde(scrollY > 8);
@@ -171,10 +183,17 @@ export default function Inicio() {
     const yo = await datos.guardarPerfil(p);
     const eraNuevo = !perfil;
     setPerfil(yo);
-    setTrabajadores((ps) => [yo, ...ps.filter((x) => x.id !== yo.id)]);
+    // Solo los perfiles aprobados aparecen en la lista pública.
+    setTrabajadores((ps) => (yo.estado === "aprobado" ? [yo, ...ps.filter((x) => x.id !== yo.id)] : ps.filter((x) => x.id !== yo.id)));
     setModo("oficio");
     cerrar();
-    avisar(eraNuevo ? "Perfil creado. Ya puedes mandar ofertas." : "Perfil guardado.");
+    avisar(
+      yo.estado === "pendiente"
+        ? "Perfil enviado. Un administrador lo revisará antes de que puedas mandar ofertas."
+        : eraNuevo
+          ? "Perfil creado. Ya puedes mandar ofertas."
+          : "Perfil guardado.",
+    );
   };
 
   // Accesos directos del ícono instalado: /?accion=publicar o /?accion=actividad
@@ -193,6 +212,18 @@ export default function Inicio() {
   const accionCta = () => (modo === "ayuda" ? abrirPublicar() : perfil ? abrirActividad("ofertas") : abrirCrearPerfil());
 
   const entrar = (email: string) => datos.entrar(email);
+
+  const salir = async () => {
+    try {
+      await datos.salir();
+      setPerfil(null);
+      setEsAdmin(false);
+      cerrar();
+      avisar("Cerraste sesión.");
+    } catch (err) {
+      avisar(err instanceof Error ? err.message : "No se pudo cerrar la sesión.");
+    }
+  };
 
   /* ---------- muro ---------- */
   const q = busqueda.trim().toLowerCase();
@@ -285,9 +316,16 @@ export default function Inicio() {
           </nav>
           <div className="actions">
             {datos.modo === "demo" || usuario ? (
-              <button className="btn ghost" onClick={() => abrirActividad("trabajos")}>
-                Mi actividad
-              </button>
+              <>
+                <button className="btn ghost" onClick={() => abrirActividad("trabajos")}>
+                  Mi actividad
+                </button>
+                {datos.modo === "supabase" && (
+                  <button className="btn ghost" onClick={salir} title={usuario?.email}>
+                    Salir
+                  </button>
+                )}
+              </>
             ) : (
                 <button
                   className="btn ghost"
@@ -414,6 +452,7 @@ export default function Inicio() {
         trabajo={trabajoSel}
         usuario={usuario}
         tienePerfil={!!perfil}
+        perfilEnRevision={!!perfil && perfil.estado !== "aprobado"}
         onCerrar={cerrar}
         onOfertar={ofertar}
         onCrearPerfil={abrirCrearPerfil}
@@ -432,7 +471,10 @@ export default function Inicio() {
         avisar={avisar}
         onPublicar={() => abrirPublicar()}
         onCrearPerfil={abrirCrearPerfil}
+        onSalir={salir}
+        onAdmin={esAdmin ? () => abrir("admin") : undefined}
       />
+      <PanelAdmin key={`adm-${aperturas}`} abierto={panel === "admin"} onCerrar={cerrar} onCambio={() => cargar(true)} avisar={avisar} />
 
       <div className={`toast ${aviso ? "visible" : ""}`} role="status">
         <span className="ok" aria-hidden="true">

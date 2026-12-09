@@ -360,6 +360,9 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   body { font-size: 16px; }
   .wrap { padding: 0 16px; }
   .top nav, .top .actions .solo-escritorio { display: none; }
+  /* "Mi actividad" y "Salir" (más "Publicar" en escritorio) caben en un celular. */
+  .top .actions { gap: 0; }
+  .top .actions .btn { padding: 9px 9px; font-size: 14px; }
   .hero { padding: 32px 0 24px; }
   .modo button { padding: 9px 14px; font-size: 14px; }
   .hero .bajada { font-size: 17px; }

@@ -22,6 +22,9 @@ interface Props {
   avisar: (txt: string) => void;
   onPublicar: () => void;
   onCrearPerfil: () => void;
+  onSalir: () => void;
+  /** Solo llega si el usuario es administrador. */
+  onAdmin?: () => void;
 }
 
 const pesos = (n: number | null) => (n === null ? "Precio a convenir" : `$${n.toLocaleString("es-MX")}`);
@@ -34,7 +37,7 @@ function enlaceWhatsApp(o: OfertaDetalle) {
 const ESTADO_TRABAJO = { abierto: "Recibiendo ofertas", asignado: "En proceso", terminado: "Terminado" } as const;
 const ESTADO_OFERTA = { pendiente: "Esperando respuesta", aceptada: "¡Te eligieron!", rechazada: "Eligieron a otra persona" } as const;
 
-export function PanelActividad({ abierto, pestanaInicial, usuario, perfil, onCerrar, onCambio, avisar, onPublicar, onCrearPerfil }: Props) {
+export function PanelActividad({ abierto, pestanaInicial, usuario, perfil, onCerrar, onCambio, avisar, onPublicar, onCrearPerfil, onSalir, onAdmin }: Props) {
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [trabajos, setTrabajos] = useState<Trabajo[]>([]);
   const [recibidas, setRecibidas] = useState<OfertaDetalle[]>([]);
@@ -90,14 +93,13 @@ export function PanelActividad({ abierto, pestanaInicial, usuario, perfil, onCer
         <>
           {datos.modo === "supabase" && usuario && <span className="pie-correo">{usuario.email}</span>}
           {datos.modo === "supabase" && (
-            <button
-              className="btn ghost"
-              onClick={() => {
-                datos.salir();
-                onCerrar();
-              }}
-            >
-              Salir
+            <button className="btn ghost" onClick={onSalir}>
+              Cerrar sesión
+            </button>
+          )}
+          {onAdmin && (
+            <button className="btn ghost" onClick={onAdmin}>
+              Revisar perfiles
             </button>
           )}
           <button className="btn" onClick={onCerrar}>
@@ -239,6 +241,17 @@ export function PanelActividad({ abierto, pestanaInicial, usuario, perfil, onCer
           <br />
           <button className="btn" onClick={onCrearPerfil}>
             Crear mi perfil
+          </button>
+        </div>
+      ) : perfil.estado !== "aprobado" ? (
+        <div className="vacio">
+          <strong>{perfil.estado === "pendiente" ? "Tu perfil está en revisión." : "Tu perfil no fue aprobado."}</strong>
+          {perfil.estado === "pendiente"
+            ? "Un administrador lo revisará pronto. Cuando lo apruebe aparecerás en la lista y podrás mandar ofertas."
+            : "Corrige tus datos y guárdalo de nuevo para que lo vuelvan a revisar."}
+          <br />
+          <button className="btn" onClick={onCrearPerfil}>
+            {perfil.estado === "pendiente" ? "Ver mi perfil" : "Corregir mi perfil"}
           </button>
         </div>
       ) : mias.length === 0 ? (
