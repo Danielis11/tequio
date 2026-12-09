@@ -33,7 +33,24 @@ export interface Trabajador {
   resenas: number;
 }
 
+/** pendiente → lo revisa un administrador → aprobado o rechazado */
+export type EstadoPerfil = "pendiente" | "aprobado" | "rechazado";
+
 export interface MiPerfil extends Trabajador {
+  telefono: string | null;
+  estado: EstadoPerfil;
+}
+
+/** Lo que ve el administrador de cada perfil de oficio. */
+export interface PerfilRevision {
+  id: string;
+  nombre: string;
+  oficio: OficioId;
+  comunidad: string;
+  anios: number;
+  estado: EstadoPerfil;
+  creado: string;
+  email: string;
   telefono: string | null;
 }
 

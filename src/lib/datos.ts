@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   EstadoOferta,
+  EstadoPerfil,
   EstadoTrabajo,
   MiPerfil,
   NuevaOferta,
@@ -9,6 +10,7 @@ import type {
   NuevoTrabajo,
   OfertaDetalle,
   OficioId,
+  PerfilRevision,
   Trabajador,
   Trabajo,
   Usuario,
@@ -40,6 +42,11 @@ export interface Datos {
   alCambiarSesion(cb: (u: Usuario | null) => void): () => void;
   entrar(email: string): Promise<void>;
   salir(): Promise<void>;
+  /** ¿El usuario que entró es administrador? */
+  esAdmin(): Promise<boolean>;
+  /** Perfiles de oficio para que el administrador los apruebe o rechace (pendientes primero). */
+  perfilesPorRevisar(): Promise<PerfilRevision[]>;
+  revisarPerfil(perfilId: string, estado: EstadoPerfil): Promise<void>;
 }
 
 export const SIN_PERFIL = "Para mandar ofertas necesitas tu perfil de oficio.";
@@ -208,13 +215,31 @@ function datosSupabase(sb: SupabaseClient): Datos {
     async miPerfil() {
       const id = await idActual();
       if (!id) return null;
-      const [perfil, contacto] = await Promise.all([
-        sb.from("trabajadores").select("*").eq("id", id).maybeSingle(),
+      // Se lee de `perfiles` (no de la vista pública) para ver también el perfil que sigue en revisión.
+      const leerPerfil = (columnas: string) => sb.from("perfiles").select(columnas).eq("id", id).maybeSingle();
+      const [primero, publico, contacto] = await Promise.all([
+        leerPerfil("id, nombre, oficio, comunidad, anios, estado"),
+        sb.from("trabajadores").select("rating, resenas").eq("id", id).maybeSingle(),
         sb.from("contactos").select("telefono").eq("id", id).maybeSingle(),
       ]);
+      // 42703: la columna `estado` no existe porque todavía no se corrió etapa3-admin.sql.
+      const perfil = primero.error?.code === "42703" ? await leerPerfil("id, nombre, oficio, comunidad, anios") : primero;
       falla(perfil.error, "cargar tu perfil");
-      if (!perfil.data) return null;
-      return { ...aTrabajador(perfil.data as FilaTrabajador), telefono: contacto.data?.telefono ?? null };
+      const p = perfil.data as unknown as { id: string; nombre: string; oficio: OficioId | null; comunidad: string | null; anios: number; estado?: EstadoPerfil } | null;
+      if (!p || !p.oficio) return null;
+      const r = publico.data as { rating: number | string | null; resenas: number } | null;
+      return {
+        id: p.id,
+        nombre: p.nombre,
+        oficio: p.oficio,
+        lugar: p.comunidad ?? "Jalpan",
+        anios: p.anios ?? 0,
+        rating: r?.rating == null ? null : Number(r.rating),
+        resenas: r?.resenas ?? 0,
+        telefono: contacto.data?.telefono ?? null,
+        // Si todavía no se corrió etapa3-admin.sql no hay columna `estado`: se toma como aprobado.
+        estado: p.estado ?? "aprobado",
+      };
     },
 
     async guardarPerfil(p) {
@@ -224,7 +249,9 @@ function datosSupabase(sb: SupabaseClient): Datos {
       falla(r1.error, "guardar tu perfil");
       const r2 = await sb.from("contactos").upsert({ id: user.id, telefono });
       falla(r2.error, "guardar tu WhatsApp");
-      return { id: user.id, nombre: p.nombre, oficio: p.oficio, lugar: p.comunidad, anios: p.anios, rating: null, resenas: 0, telefono };
+      // La base de datos decide el estado (un perfil nuevo queda pendiente de revisión).
+      const yo = await this.miPerfil();
+      return yo ?? { id: user.id, nombre: p.nombre, oficio: p.oficio, lugar: p.comunidad, anios: p.anios, rating: null, resenas: 0, telefono, estado: "pendiente" };
     },
 
     async misTrabajos() {
@@ -274,7 +301,28 @@ function datosSupabase(sb: SupabaseClient): Datos {
     },
 
     async salir() {
-      await sb.auth.signOut();
+      // scope "local": cierra la sesión en este navegador aunque no haya internet.
+      const { error } = await sb.auth.signOut({ scope: "local" });
+      falla(error, "cerrar la sesión");
+    },
+
+    async esAdmin() {
+      if (!(await idActual())) return false;
+      const { data, error } = await sb.rpc("es_admin");
+      // Si todavía no se corrió etapa3-admin.sql la función no existe: nadie es administrador.
+      if (error) return false;
+      return data === true;
+    },
+
+    async perfilesPorRevisar() {
+      const { data, error } = await sb.rpc("perfiles_por_revisar");
+      falla(error, "cargar los perfiles por revisar");
+      return (data as (Omit<PerfilRevision, "comunidad"> & { comunidad: string | null })[]).map((f) => ({ ...f, comunidad: f.comunidad ?? "" }));
+    },
+
+    async revisarPerfil(perfilId, estado) {
+      const { error } = await sb.rpc("revisar_perfil", { perfil: perfilId, nuevo_estado: estado });
+      falla(error, "guardar la revisión");
     },
   };
 }
@@ -401,12 +449,13 @@ function datosDemo(): Datos {
     },
     async miPerfil() {
       const p = leer().miPerfil;
-      return p ? { ...p } : null;
+      // En el modo demo no hay administrador: tu perfil queda aprobado.
+      return p ? { ...p, estado: "aprobado" } : null;
     },
     async guardarPerfil(p) {
       const s = leer();
       const anterior = s.trabajadores.find((x) => x.id === USUARIO_DEMO.id);
-      const yo: MiPerfil = { id: USUARIO_DEMO.id, nombre: p.nombre, oficio: p.oficio, lugar: p.comunidad, anios: p.anios, rating: anterior?.rating ?? null, resenas: anterior?.resenas ?? 0, telefono: p.telefono };
+      const yo: MiPerfil = { id: USUARIO_DEMO.id, nombre: p.nombre, oficio: p.oficio, lugar: p.comunidad, anios: p.anios, rating: anterior?.rating ?? null, resenas: anterior?.resenas ?? 0, telefono: p.telefono, estado: "aprobado" };
       const publico: Trabajador = { id: yo.id, nombre: yo.nombre, oficio: yo.oficio, lugar: yo.lugar, anios: yo.anios, rating: yo.rating, resenas: yo.resenas };
       s.trabajadores = [publico, ...s.trabajadores.filter((x) => x.id !== yo.id)];
       s.miPerfil = yo;
@@ -463,6 +512,13 @@ function datosDemo(): Datos {
     },
     async entrar() {},
     async salir() {},
+    async esAdmin() {
+      return false;
+    },
+    async perfilesPorRevisar() {
+      return [];
+    },
+    async revisarPerfil() {},
   };
 }
 

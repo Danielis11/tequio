@@ -13,12 +13,14 @@ interface Props {
   trabajo: Trabajo | null;
   usuario: Usuario | null;
   tienePerfil: boolean;
+  /** Tiene perfil pero un administrador aún no lo aprueba (o lo rechazó). */
+  perfilEnRevision: boolean;
   onCerrar: () => void;
   onOfertar: (o: NuevaOferta) => Promise<void>;
   onCrearPerfil: () => void;
 }
 
-export function PanelTrabajo({ abierto, trabajo: t, usuario, tienePerfil, onCerrar, onOfertar, onCrearPerfil }: Props) {
+export function PanelTrabajo({ abierto, trabajo: t, usuario, tienePerfil, perfilEnRevision, onCerrar, onOfertar, onCrearPerfil }: Props) {
   const idForm = useId();
   const [foto, setFoto] = useState(0);
   const [precio, setPrecio] = useState("");
@@ -58,6 +60,7 @@ export function PanelTrabajo({ abierto, trabajo: t, usuario, tienePerfil, onCerr
               Cerrar
             </button>
             {!esMio &&
+              !perfilEnRevision &&
               (tienePerfil ? (
                 <button className="btn ocre" form={idForm} type="submit" disabled={enviando}>
                   {enviando ? "Enviando…" : "Enviar oferta"}
@@ -117,6 +120,8 @@ export function PanelTrabajo({ abierto, trabajo: t, usuario, tienePerfil, onCerr
 
           {esMio ? (
             <p className="aviso-suave">Este es tu trabajo. Las ofertas que te manden están en Mi actividad.</p>
+          ) : perfilEnRevision ? (
+            <p className="aviso-suave">Tu perfil de oficio está en revisión. Cuando un administrador lo apruebe podrás mandar ofertas.</p>
           ) : !tienePerfil ? (
             <p className="aviso-suave">
               ¿Puedes hacerlo? Para mandar ofertas necesitas tu perfil de oficio, así el cliente sabe quién eres y cómo contactarte.
